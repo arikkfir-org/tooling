@@ -60,7 +60,7 @@ The results reach the check through task results `check-title` and `check-summar
 | `tooling` | Organization pipeline `linear` in `.octomaton.yaml`; `linear/check.yaml`, the PipelineRun; `linear/check.py`, the check; the Claude Code hook's reminder |
 | `octomaton` | [Its part](../../octomaton/designs/linear-check.md): organization pipelines may mount Secrets on any trigger; pull request edits and labels run pipelines again |
 | `infra` | Secret Manager's `linear-api-key` ([root gcp](../../infra/terraform/gcp.md#secret-manager)); the label `skip-linear` on every repository and the required check ([root github](../../infra/terraform/github.md)) |
-| `delivery` | ExternalSecret `linear-api-key` in every CI tenant ([CI tenants](../../delivery/platform.md#ci-tenants)) |
+| `kfirs/infra` | ExternalSecret `linear-api-key` in every CI tenant ([CI tenants](https://cobranch.app/kfirs/infra/blob/main/docs/designs/ci-tenants.md)) |
 | `fin`, `octomaton` | `.github/dependabot.yml`: Dependabot's pull requests (security updates; version updates stay off) carry `skip-linear` |
 | `docs` | The rules, in [CONTRIBUTING.md](../../CONTRIBUTING.md#linear) |
 
