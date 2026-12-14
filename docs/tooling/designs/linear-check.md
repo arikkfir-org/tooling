@@ -98,7 +98,7 @@ The results reach the check through task results `check-title` and `check-summar
 1. `octomaton`: organization pipelines' Secrets and pull request changes. Until it runs, Octomaton refuses pipeline `linear`, and a refused organization pipeline stops every pipeline of every repository.
 2. By hand: the Linear key (Read, team ENG); the Pull requests permission on `infra`'s two GitHub tokens, which labels need.
 3. `infra`: secret container `linear-api-key` and label `skip-linear`; then, by hand, `gcloud secrets versions add linear-api-key --data-file=-`.
-4. `delivery`: the ExternalSecret in every tenant.
+4. `delivery` (since 2026-12-14 root `ci-tenants` of `kfirs/infra`): the ExternalSecret in every tenant.
 5. `tooling`: this pipeline, the hook's reminder and this page. Every pull request shows `Linear` from here; nothing requires it yet.
 6. `fin`: its Dependabot configuration.
 7. `infra`: require `Linear` from the Octomaton App.
