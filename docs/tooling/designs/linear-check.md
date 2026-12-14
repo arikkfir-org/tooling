@@ -60,7 +60,7 @@ The results reach the check through task results `check-title` and `check-summar
 | `tooling` | Organization pipeline `linear` in `.octomaton.yaml`; `linear/check.yaml`, the PipelineRun; `linear/check.py`, the check; the Claude Code hook's reminder |
 | `octomaton` | [Its part](../../octomaton/designs/linear-check.md): organization pipelines may mount Secrets on any trigger; pull request edits and labels run pipelines again |
 | `infra` | Secret Manager's `linear-api-key` ([root gcp](../../infra/terraform/gcp.md#secret-manager)); the label `skip-linear` on every repository and the required check ([root github](../../infra/terraform/github.md)) |
-| `delivery` | ExternalSecret `linear-api-key` in every CI tenant ([CI tenants](../../delivery/platform.md#ci-tenants)) |
+| `kfirs/infra` | ExternalSecret `linear-api-key` in every CI tenant ([CI tenants](https://cobranch.app/kfirs/infra/blob/main/docs/designs/ci-tenants.md)) |
 | `fin`, `octomaton` | `.github/dependabot.yml`: Dependabot's pull requests (security updates; version updates stay off) carry `skip-linear` |
 | `docs` | The rules, in [CONTRIBUTING.md](../../CONTRIBUTING.md#linear) |
 
@@ -98,7 +98,7 @@ The results reach the check through task results `check-title` and `check-summar
 1. `octomaton`: organization pipelines' Secrets and pull request changes. Until it runs, Octomaton refuses pipeline `linear`, and a refused organization pipeline stops every pipeline of every repository.
 2. By hand: the Linear key (Read, team ENG); the Pull requests permission on `infra`'s two GitHub tokens, which labels need.
 3. `infra`: secret container `linear-api-key` and label `skip-linear`; then, by hand, `gcloud secrets versions add linear-api-key --data-file=-`.
-4. `delivery`: the ExternalSecret in every tenant.
+4. `delivery` (since 2026-12-14 root `ci-tenants` of `kfirs/infra`): the ExternalSecret in every tenant.
 5. `tooling`: this pipeline, the hook's reminder and this page. Every pull request shows `Linear` from here; nothing requires it yet.
 6. `fin`: its Dependabot configuration.
 7. `infra`: require `Linear` from the Octomaton App.
