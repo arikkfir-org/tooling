@@ -13,7 +13,7 @@ The connector acts as the person who connected it, and so does every Git credent
 
 ## Operations
 
-- Everything but Git goes through the connector's tools. `get_*`, `list_*` and `read_*` only read; every other tool changes something.
+- Everything but Git goes through the connector's tools. Those that only read run without a prompt: `get_*`, `list_*`, `read_*`, `count_*`, `find_files`, `blame_file`, `check_username` and `whoami`. The rest ask first: `admin_*`, which run the installation, and every tool that changes something.
 - No tool writes a file or a commit: code changes go through Git, below.
 - A refused call answers a problem whose `code` names what went wrong. `organization.not_found` and `repository.not_found` also mean the caller may not see it.
 

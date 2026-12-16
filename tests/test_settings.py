@@ -105,9 +105,26 @@ GKE_WRITE_TOOLS = [
     "cancel_operation",
 ]
 
-# Some of the tools of the Cobranch connector (mcp__Cobranch__*): sessions read cobranch.app without a prompt, and are
-# asked before anything that changes it or mints a credential.
+# Tools of the Cobranch connector (mcp__Cobranch__*): sessions read cobranch.app without a prompt, and are asked before
+# anything that changes it, mints a credential or runs the installation. Cobranch marks a tool read-only when its REST
+# operation is a GET: every get_, list_, read_ and count_ tool is one, and so are the few named below.
+COBRANCH_READ_RULES = [
+    "mcp__Cobranch__get_*",
+    "mcp__Cobranch__list_*",
+    "mcp__Cobranch__read_*",
+    "mcp__Cobranch__count_*",
+    "mcp__Cobranch__find_files",
+    "mcp__Cobranch__blame_file",
+    "mcp__Cobranch__check_username",
+    "mcp__Cobranch__whoami",
+]
 COBRANCH_READ_TOOLS = [
+    "whoami",
+    "find_files",
+    "blame_file",
+    "check_username",
+    "count_branch_changes",
+    "count_archived_branch_changes",
     "get_branch",
     "get_branch_diff",
     "get_repository",
@@ -135,6 +152,8 @@ COBRANCH_ASKED_TOOLS = [
     "start_delivery",
     "replace_secret",
     "admin_get_settings",
+    "admin_list_users",
+    "admin_whoami",
     "admin_change_settings",
 ]
 
@@ -214,7 +233,7 @@ class PermissionsTest(unittest.TestCase):
         for rule in self.permissions["allow"]:
             if rule.startswith("mcp__Cobranch__"):
                 with self.subTest(rule=rule):
-                    self.assertIn(rule, ["mcp__Cobranch__get_*", "mcp__Cobranch__list_*", "mcp__Cobranch__read_*"])
+                    self.assertIn(rule, COBRANCH_READ_RULES)
         for tool in COBRANCH_READ_TOOLS:
             with self.subTest(tool=tool):
                 self.assertTrue(matches("allow", tool))
