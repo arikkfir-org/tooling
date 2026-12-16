@@ -311,6 +311,10 @@ class GuardTest(unittest.TestCase):
                 git(path, "remote", "add", "split", github)
                 git(path, "remote", "set-url", "--push", "split", cobranch)
                 git(path, "config", "url.https://git.cobranch.app/.insteadOf", "cb:")
+                git(path, "config", "url.https://git.cobranch.app/.pushInsteadOf", "cbp:")
+                git(path, "remote", "add", "mirrors", github)
+                git(path, "remote", "set-url", "--push", "mirrors", github)
+                git(path, "remote", "set-url", "--add", "--push", "mirrors", cobranch)
         git(os.path.join(cls.tmp, "cobranch-main"), "remote", "add", "origin", cobranch)
         git(os.path.join(cls.tmp, "cobranch-push-default"), "remote", "add", "origin", github)
         git(os.path.join(cls.tmp, "cobranch-push-default"), "remote", "add", "cobranch", cobranch)
@@ -481,6 +485,8 @@ class GuardTest(unittest.TestCase):
             ("git push git@git.cobranch.app:acme/app.git HEAD:main", "on-feature"),
             ("git push split HEAD:main", "on-feature"),
             ("git push cb:acme/app.git HEAD:main", "on-feature"),
+            ("git push cbp:acme/app.git HEAD:main", "on-feature"),
+            ("git push mirrors HEAD:main", "on-feature"),
             ("bash -c 'git push cobranch HEAD:main'", "on-feature"),
             ("timeout 30 git push cobranch main", "on-feature"),
         ]:
@@ -510,6 +516,7 @@ class GuardTest(unittest.TestCase):
             ("git push origin HEAD:feature", "cobranch-push-refspecs"),
             ("git push origin HEAD", "cobranch-matching"),
             ("git push github main", "on-feature"),
+            ("git push mirrors HEAD:feature", "on-feature"),
             ("git push github", "on-main"),
             ("git push https://github.com/acme/app.git HEAD:main", "on-feature"),
             ("git push https://notcobranch.app/acme/app.git HEAD:main", "on-feature"),

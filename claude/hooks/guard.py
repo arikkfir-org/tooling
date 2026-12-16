@@ -263,7 +263,7 @@ def check_git_push(rest, directory):
         repository = positional[0] if positional else repo_option or default_push_remote(directory)
         if bare and not reaches_default_branch:
             reaches_default_branch = covers_default_branch(configured_push(directory, repository))
-        if reaches_default_branch and on_cobranch(push_url(directory, repository)):
+        if reaches_default_branch and any(on_cobranch(url) for url in push_urls(directory, repository)):
             return "deny", (
                 f"Pushing to {COBRANCH_DEFAULT_BRANCH} of a repository on {COBRANCH_DOMAIN} can skip its merge "
                 f"requirements. Push a branch and let Cobranch merge it instead."
@@ -309,12 +309,29 @@ def default_push_remote(directory):
     return "origin"
 
 
-def push_url(directory, repository):
-    """The URL a push to a repository goes to, the repository being a remote's name or a URL."""
+def push_urls(directory, repository):
+    """The URLs a push to a repository goes to: every push URL of a remote by that name, else the repository as a URL,
+    rewritten as Git rewrites it for a push."""
     if not repository:
-        return None
-    url = git_output(directory, "remote", "get-url", "--push", repository)
-    return url or git_output(directory, "ls-remote", "--get-url", repository) or repository
+        return []
+    urls = git_output(directory, "remote", "get-url", "--push", "--all", repository)
+    if urls:
+        return urls.splitlines()
+    url = push_insteadof(directory, repository) or git_output(directory, "ls-remote", "--get-url", repository)
+    return [url or repository]
+
+
+def push_insteadof(directory, url):
+    """The URL that the longest matching url.<base>.pushInsteadOf rewrites a push URL to, or None.
+
+    git remote get-url applies it to a remote's URLs, but nothing applies it to a URL given on the command line."""
+    rules = git_output(directory, "config", "--get-regexp", r"^url\..*\.pushinsteadof$") or ""
+    prefix, base = "", None
+    for line in rules.splitlines():
+        key, _, rule_prefix = line.partition(" ")
+        if rule_prefix and url.startswith(rule_prefix) and len(rule_prefix) > len(prefix):
+            prefix, base = rule_prefix, key[len("url."):-len(".pushinsteadof")]
+    return base + url[len(prefix):] if base is not None else None
 
 
 def on_cobranch(url):
