@@ -67,7 +67,7 @@ sequenceDiagram
 
 The connector acts as the person who connected it, and so does every credential it gives: the owner accepted that a session's branches, pushes and reviews are recorded as theirs, as on GitHub. It replaces the organizations' API keys that sessions read from Secret Manager before.
 
-A `write` credential carries that person's rights, and where they may bypass `main`'s merge requirements, as the owner may, cobranch.app takes a push straight into `main`. So `guard.py` denies any push to `main` of a repository on cobranch.app: a refspec naming it (`main`, `HEAD:main`, `x:refs/heads/main`) or matching it (`refs/heads/*`, `:`), a push of a checked-out `main`, `--all`, or a push naming no refspec where the remote's push refspecs or `push.default=matching` send `main`, to a remote or URL whose push URL is on cobranch.app, after `pushurl` and `insteadOf`. A dry run passes.
+A `write` credential carries that person's rights, and where they may bypass `main`'s merge requirements, as the owner may, cobranch.app takes a push straight into `main`. So `guard.py` denies any push to `main` of a repository on cobranch.app: a refspec naming it (`main`, `HEAD:main`, `x:refs/heads/main`) or matching it (`refs/heads/*`, `:`), a push of a checked-out `main`, `--all`, or a push naming no refspec where the remote's push refspecs or `push.default=matching` send `main`, to a remote or URL with any push URL on cobranch.app, after `pushurl`, `insteadOf` and `pushInsteadOf`. A dry run passes.
 
 ## House rules
 
