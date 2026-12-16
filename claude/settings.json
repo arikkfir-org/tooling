@@ -45,14 +45,14 @@
       "mcp__gke__list_*",
       "mcp__gke__describe_*",
       "mcp__gke__check_*",
-      "mcp__Cobranch__get_*",
-      "mcp__Cobranch__list_*",
-      "mcp__Cobranch__read_*",
-      "mcp__Cobranch__count_*",
-      "mcp__Cobranch__find_files",
-      "mcp__Cobranch__blame_file",
-      "mcp__Cobranch__check_username",
-      "mcp__Cobranch__whoami"
+      "mcp__cobranch__get_*",
+      "mcp__cobranch__list_*",
+      "mcp__cobranch__read_*",
+      "mcp__cobranch__count_*",
+      "mcp__cobranch__find_files",
+      "mcp__cobranch__blame_file",
+      "mcp__cobranch__check_username",
+      "mcp__cobranch__whoami"
     ],
     "ask": [
       "Bash(git push --delete *)",

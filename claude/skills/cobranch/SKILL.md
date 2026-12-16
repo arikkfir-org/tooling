@@ -5,7 +5,7 @@ description: Work on cobranch.app (Cobranch) through the Cobranch connector, wit
 
 # Cobranch
 
-Sessions reach cobranch.app through the account's Cobranch connector alone (tools `mcp__Cobranch__*`). There is no API key: don't look for one, and don't ask for one.
+Sessions reach cobranch.app through the account's Cobranch connector alone (tools `mcp__cobranch__*`). There is no API key: don't look for one, and don't ask for one.
 
 ## Who you act as
 

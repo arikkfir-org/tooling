@@ -105,18 +105,18 @@ GKE_WRITE_TOOLS = [
     "cancel_operation",
 ]
 
-# Tools of the Cobranch connector (mcp__Cobranch__*): sessions read cobranch.app without a prompt, and are asked before
+# Tools of the Cobranch connector (mcp__cobranch__*): sessions read cobranch.app without a prompt, and are asked before
 # anything that changes it, mints a credential or runs the installation. Cobranch marks a tool read-only when its REST
 # operation is a GET: every get_, list_, read_ and count_ tool is one, and so are the few named below.
 COBRANCH_READ_RULES = [
-    "mcp__Cobranch__get_*",
-    "mcp__Cobranch__list_*",
-    "mcp__Cobranch__read_*",
-    "mcp__Cobranch__count_*",
-    "mcp__Cobranch__find_files",
-    "mcp__Cobranch__blame_file",
-    "mcp__Cobranch__check_username",
-    "mcp__Cobranch__whoami",
+    "mcp__cobranch__get_*",
+    "mcp__cobranch__list_*",
+    "mcp__cobranch__read_*",
+    "mcp__cobranch__count_*",
+    "mcp__cobranch__find_files",
+    "mcp__cobranch__blame_file",
+    "mcp__cobranch__check_username",
+    "mcp__cobranch__whoami",
 ]
 COBRANCH_READ_TOOLS = [
     "whoami",
@@ -188,7 +188,7 @@ class PermissionsTest(unittest.TestCase):
         for kind in ("allow", "ask", "deny"):
             for rule in self.permissions[kind]:
                 with self.subTest(rule=rule):
-                    self.assertRegex(rule, r"^(Bash\([^*()][^()]*\)|mcp__(github|gke|Cobranch)__[a-z_]+\*?)$")
+                    self.assertRegex(rule, r"^(Bash\([^*()][^()]*\)|mcp__(github|gke|cobranch)__[a-z_]+\*?)$")
 
     def test_forbidden_commands_never_run_unasked(self):
         for command in FORBIDDEN:
@@ -228,10 +228,10 @@ class PermissionsTest(unittest.TestCase):
 
     def test_cobranch_reads_run_unasked_and_the_rest_asks(self):
         def matches(kind, tool):
-            return any(fnmatch.fnmatchcase(f"mcp__Cobranch__{tool}", rule) for rule in self.permissions[kind])
+            return any(fnmatch.fnmatchcase(f"mcp__cobranch__{tool}", rule) for rule in self.permissions[kind])
 
         for rule in self.permissions["allow"]:
-            if rule.startswith("mcp__Cobranch__"):
+            if rule.startswith("mcp__cobranch__"):
                 with self.subTest(rule=rule):
                     self.assertIn(rule, COBRANCH_READ_RULES)
         for tool in COBRANCH_READ_TOOLS:
