@@ -298,10 +298,22 @@ class GuardTest(unittest.TestCase):
         cls.tmp = tempfile.mkdtemp()
         cls.home = os.path.join(cls.tmp, "home")
         os.makedirs(cls.home)
-        for name, branch in (("on-main", "main"), ("on-feature", "feature")):
+        cobranch, github = "https://git.cobranch.app/acme/app.git", "https://github.com/acme/app.git"
+        for name, branch in (("on-main", "main"), ("on-feature", "feature"), ("cobranch-main", "main"),
+                             ("cobranch-push-default", "main")):
             path = os.path.join(cls.tmp, name)
             os.makedirs(path)
             git(path, "init", "--quiet", f"--initial-branch={branch}")
+            if name.startswith("on-"):
+                git(path, "remote", "add", "cobranch", cobranch)
+                git(path, "remote", "add", "github", github)
+                git(path, "remote", "add", "split", github)
+                git(path, "remote", "set-url", "--push", "split", cobranch)
+                git(path, "config", "url.https://git.cobranch.app/.insteadOf", "cb:")
+        git(os.path.join(cls.tmp, "cobranch-main"), "remote", "add", "origin", cobranch)
+        git(os.path.join(cls.tmp, "cobranch-push-default"), "remote", "add", "origin", github)
+        git(os.path.join(cls.tmp, "cobranch-push-default"), "remote", "add", "cobranch", cobranch)
+        git(os.path.join(cls.tmp, "cobranch-push-default"), "config", "remote.pushDefault", "cobranch")
 
     @classmethod
     def tearDownClass(cls):
@@ -425,6 +437,65 @@ class GuardTest(unittest.TestCase):
             ("rm -rf ./node_modules ~/.cache/go-build", "on-feature"),
             ("rm -f /", "on-feature"),
             ("rm -rf 'unterminated", "on-feature"),
+        ]:
+            with self.subTest(command=command, cwd=cwd):
+                self.assertEqual(self.decide(command, cwd), "pass")
+
+    def test_pushes_to_main_on_cobranch_denied(self):
+        for command, cwd in [
+            ("git push cobranch main", "on-feature"),
+            ("git push -u cobranch main", "on-feature"),
+            ("git push cobranch HEAD:main", "on-feature"),
+            ("git push cobranch @:main", "on-feature"),
+            ("git push cobranch feature:refs/heads/main", "on-feature"),
+            ("git push cobranch refs/heads/feature:refs/heads/main", "on-feature"),
+            ("git push cobranch feature main", "on-feature"),
+            ("git push --all cobranch", "on-feature"),
+            ("git push cobranch HEAD", "on-main"),
+            ("git push cobranch @", "on-main"),
+            ("git push cobranch", "on-main"),
+            ("git push --repo=cobranch", "on-main"),
+            ("git push --repo cobranch", "on-main"),
+            ("git push", "cobranch-main"),
+            ("git push origin", "cobranch-main"),
+            ("git push -u origin HEAD", "cobranch-main"),
+            ("git push", "cobranch-push-default"),
+            ("git -C ../cobranch-main push", "on-feature"),
+            ("git push https://git.cobranch.app/acme/app.git HEAD:main", "on-feature"),
+            ("git push https://x:y@git.cobranch.app/acme/app.git HEAD:main", "on-feature"),
+            ("git push ssh://git@git.cobranch.app:22/acme/app.git HEAD:main", "on-feature"),
+            ("git push git@git.cobranch.app:acme/app.git HEAD:main", "on-feature"),
+            ("git push split HEAD:main", "on-feature"),
+            ("git push cb:acme/app.git HEAD:main", "on-feature"),
+            ("bash -c 'git push cobranch HEAD:main'", "on-feature"),
+            ("timeout 30 git push cobranch main", "on-feature"),
+        ]:
+            with self.subTest(command=command, cwd=cwd):
+                self.assertEqual(self.decide(command, cwd), "deny")
+
+    def test_cobranch_reason_names_main(self):
+        payload = {"tool_name": "Bash", "tool_input": {"command": "git push cobranch HEAD:main"},
+                   "cwd": os.path.join(self.tmp, "on-feature")}
+        output = run_hook(GUARD, payload, env={"HOME": self.home})
+        reason = output["hookSpecificOutput"]["permissionDecisionReason"]
+        self.assertEqual(reason, "Pushing to main of a repository on cobranch.app can skip its merge requirements. "
+                                 "Push a branch and let Cobranch merge it instead.")
+
+    def test_other_pushes_on_cobranch_passed(self):
+        for command, cwd in [
+            ("git push cobranch feature", "on-feature"),
+            ("git push -u cobranch HEAD", "on-feature"),
+            ("git push cobranch HEAD:feature", "on-feature"),
+            ("git push cobranch", "on-feature"),
+            ("git push --dry-run cobranch HEAD:main", "on-feature"),
+            ("git push --tags cobranch", "on-main"),
+            ("git push cobranch v1.0.0", "on-main"),
+            ("git push cobranch HEAD:feature", "cobranch-main"),
+            ("git push github main", "on-feature"),
+            ("git push github", "on-main"),
+            ("git push https://github.com/acme/app.git HEAD:main", "on-feature"),
+            ("git push https://notcobranch.app/acme/app.git HEAD:main", "on-feature"),
+            ("git push https://git.cobranch.app.example.com/acme/app.git HEAD:main", "on-feature"),
         ]:
             with self.subTest(command=command, cwd=cwd):
                 self.assertEqual(self.decide(command, cwd), "pass")

@@ -5,6 +5,9 @@ that lose work.
 Denied:
   * force pushes (--force, -f, --force-with-lease, --mirror, "+" refspecs) and remote branch deletions that target
     main or master, named explicitly or implied by pushing a checked-out main/master branch
+  * any push to main of a repository on cobranch.app, named explicitly or implied by pushing a checked-out main or
+    every branch: a session's Git credential there carries its person's rights, which may skip main's merge
+    requirements
   * recursive deletion of the filesystem root or the home directory
 
 Asked, even when a permission rule allows the command:
@@ -24,6 +27,8 @@ import subprocess
 import sys
 
 PROTECTED_BRANCHES = {"main", "master"}
+COBRANCH_DOMAIN = "cobranch.app"
+COBRANCH_DEFAULT_BRANCH = "main"
 SEPARATOR_CHARS = set(";&|()\n")
 # Wrappers, each with its options that take the next word as their value. Claude Code strips these (and bare xargs)
 # before matching permission rules, so the hook must see through them, values included.
@@ -114,15 +119,19 @@ def short_flags(word):
     return set()
 
 
-def current_branch(directory):
+def git_output(directory, *args):
+    """Answers what a git command prints, or None when it fails."""
     try:
         result = subprocess.run(
-            ["git", "-C", directory, "symbolic-ref", "--quiet", "--short", "HEAD"],
-            capture_output=True, text=True, timeout=5, check=False,
+            ["git", "-C", directory, *args], capture_output=True, text=True, timeout=5, check=False,
         )
     except (OSError, subprocess.SubprocessError):
         return None
     return result.stdout.strip() if result.returncode == 0 else None
+
+
+def current_branch(directory):
+    return git_output(directory, "symbolic-ref", "--quiet", "--short", "HEAD")
 
 
 def git_subcommand(args, cwd):
@@ -178,7 +187,8 @@ def push_long_options(word):
 
 
 def check_git_push(rest, directory):
-    force = delete = dry_run = every_branch = prune = False
+    force = delete = dry_run = every_branch = prune = tags = False
+    repo_option = None
     positional = []
     j = 0
     while j < len(rest):
@@ -200,7 +210,11 @@ def check_git_push(rest, directory):
             every_branch = True
         if "prune" in options:
             prune = True
+        if options == {"tags"}:
+            tags = True
         takes_value = len(options) == 1 and options <= {"repo", "receive-pack", "exec", "push-option"}
+        if options == {"repo"}:
+            repo_option = word.split("=", 1)[1] if "=" in word else (rest[j + 1] if j + 1 < len(rest) else None)
         if (takes_value and "=" not in word) or word in PUSH_OPTIONS_WITH_VALUE or "o" in flags:
             j += 1
         elif not word.startswith("-"):
@@ -220,7 +234,7 @@ def check_git_push(rest, directory):
         if refspec.startswith(":"):
             delete = True
         target = destination or source
-        if target == "HEAD":
+        if target in ("HEAD", "@"):
             target = current_branch(directory) or ""
         target = re.sub(r"^refs/heads/", "", target)
         targets.add(target)
@@ -228,7 +242,7 @@ def check_git_push(rest, directory):
             deleted.add(target)
     if every_branch:
         targets |= PROTECTED_BRANCHES
-    if not refspecs and not every_branch:
+    if not refspecs and not every_branch and not tags:  # --tags alone pushes the tags, not the checked-out branch
         branch = current_branch(directory)
         if branch:
             targets.add(branch)
@@ -239,12 +253,51 @@ def check_git_push(rest, directory):
         return "deny", (
             f"{action} {', '.join(hit)} rewrites shared history. Push a branch and open a pull request instead."
         )
+    if COBRANCH_DEFAULT_BRANCH in targets:
+        repository = positional[0] if positional else repo_option or default_push_remote(directory)
+        if on_cobranch(push_url(directory, repository)):
+            return "deny", (
+                f"Pushing to {COBRANCH_DEFAULT_BRANCH} of a repository on {COBRANCH_DOMAIN} can skip its merge "
+                f"requirements. Push a branch and let Cobranch merge it instead."
+            )
     if delete:
         names = sorted(targets if every_target_deleted else deleted)
         return "ask", f"This push deletes {', '.join(names) or 'a branch'} on the remote."
     if prune:
         return "ask", "This push deletes every remote branch its refspecs match that has no local counterpart."
     return None
+
+
+def default_push_remote(directory):
+    """The remote a push that names none goes to, found as git finds it."""
+    branch = current_branch(directory)
+    keys = ["remote.pushDefault"]
+    if branch:
+        keys = [f"branch.{branch}.pushRemote", *keys, f"branch.{branch}.remote"]
+    for key in keys:
+        remote = git_output(directory, "config", "--get", key)
+        if remote:
+            return remote
+    return "origin"
+
+
+def push_url(directory, repository):
+    """The URL a push to a repository goes to, the repository being a remote's name or a URL."""
+    if not repository:
+        return None
+    url = git_output(directory, "remote", "get-url", "--push", repository)
+    return url or git_output(directory, "ls-remote", "--get-url", repository) or repository
+
+
+def on_cobranch(url):
+    """Whether a Git URL (https://, ssh:// or scp-like user@host:path) names a host of cobranch.app."""
+    if not url:
+        return False
+    match = re.match(r"[A-Za-z][A-Za-z0-9+.-]*://(?:[^@/]*@)?([^/:?#]+)", url)
+    if not match:
+        match = re.match(r"(?:[^@/]*@)?([^/:]+):", url)
+    host = match.group(1).lower().rstrip(".") if match else ""
+    return host == COBRANCH_DOMAIN or host.endswith("." + COBRANCH_DOMAIN)
 
 
 def dangerous_path(path, home):
