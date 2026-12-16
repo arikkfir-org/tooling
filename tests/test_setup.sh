@@ -31,7 +31,10 @@ serve dist
 ARIKKFIR_CLAUDE_STRICT=1 install_into "$work/fresh"
 [[ -f "$work/fresh/CLAUDE.md" ]] || fail "CLAUDE.md not installed"
 [[ -x "$work/fresh/hooks/arikkfir/guard.py" && -x "$work/fresh/hooks/arikkfir/format.py" ]] || fail "hooks not installed"
-[[ -f "$work/fresh/hooks/arikkfir/.skills" && ! -s "$work/fresh/hooks/arikkfir/.skills" ]] || fail "installed skills not recorded as none"
+[[ "$(sort "$work/fresh/hooks/arikkfir/.skills")" == "$(find claude/skills -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)" ]] || fail "installed skills not recorded"
+for skill in claude/skills/*/; do
+  cmp -s "${skill}SKILL.md" "$work/fresh/skills/$(basename "$skill")/SKILL.md" || fail "skill $(basename "$skill") not installed"
+done
 python3 - "$work/fresh/settings.json" claude/settings.json <<'PYTHON' || fail "settings.json differs from the bundle"
 import json, sys
 installed, bundled = (json.load(open(p)) for p in sys.argv[1:3])

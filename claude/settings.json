@@ -44,7 +44,10 @@
       "mcp__gke__get_*",
       "mcp__gke__list_*",
       "mcp__gke__describe_*",
-      "mcp__gke__check_*"
+      "mcp__gke__check_*",
+      "mcp__Cobranch__get_*",
+      "mcp__Cobranch__list_*",
+      "mcp__Cobranch__read_*"
     ],
     "ask": [
       "Bash(git push --delete *)",

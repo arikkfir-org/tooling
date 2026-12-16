@@ -24,8 +24,9 @@ flowchart LR
 | File | Purpose |
 | --- | --- |
 | `CLAUDE.md` | The response style: lead with the answer; answer only what was asked; one to three lines by default; "Yes" or "No" first; findings without their evidence, in plain terms; terse, plain language; no preaching or hedging; Linear keys as links. Then the house rules, whole ([below](#house-rules)) |
-| `settings.json` | Registers the hooks. Allows the repositories' checks, local git, the read-only GitHub tools and the `gke` MCP server's read tools without a prompt, denies that server's write tools, and asks before a push that deletes a branch or a switch that discards changes or resets a branch |
+| `settings.json` | Registers the hooks. Allows the repositories' checks, local git, the read-only GitHub tools, the `gke` MCP server's read tools and the Cobranch connector's read tools (`get_*`, `list_*`, `read_*`) without a prompt, denies that server's write tools, and asks before a push that deletes a branch or a switch that discards changes or resets a branch |
 | `mcp.json` | MCP servers: `gke`, GKE's remote MCP server, which reads the hub cluster ([cluster and docs access](claude-code-cluster-access.md)) |
+| `skills/cobranch/SKILL.md` | Skill `cobranch`: how a session works on cobranch.app through the account's Cobranch connector alone, with no API key ([below](#cobranch)) |
 | `hooks/guard.py` (`PreToolUse`, Bash) | Denies force-pushes and deletions targeting `main`/`master` (explicit, `HEAD`, or the checked-out branch) and recursive deletion of `/` or the home directory. Asks, even where an allow rule matches, before deleting any other remote branch and before a `git switch` that discards changes or resets a branch, however its options are spelled |
 | `hooks/commit_message.py` (`PreToolUse`, Bash) | In `arikkfir-org` repositories, denies a `git commit` whose message breaks the commit rules of `CONTRIBUTING.md`, listing what to fix |
 | `hooks/add_repo.py` (`PreToolUse`, the remote-session server's `add_repo` and `register_repo_root`) | Allows attaching one of `arikkfir-org`'s public repositories without a prompt; `fin` and a repository not listed yet still ask |
@@ -43,7 +44,28 @@ Hooks are stdlib-only Python, fail open (a bug never blocks the session) and are
 
 `rm -r` stops asking with arikkfir-org/tooling#31.
 
-Skills (`claude/skills/<name>/`, installed to `~/.claude/skills/<name>/`) come with arikkfir-org/tooling#53, with `octomaton-release`, the first; that skill went away in the next pull request, since a Claude Code session may not create GitHub releases, and Octomaton's release notes are GitHub's generated ones. The bundle ships no skill at present.
+Skills (`claude/skills/<name>/`, installed to `~/.claude/skills/<name>/`) come with arikkfir-org/tooling#53, with `octomaton-release`, the first; that skill went away in the next pull request, since a Claude Code session may not create GitHub releases, and Octomaton's release notes are GitHub's generated ones. `cobranch` comes with ENG-435.
+
+### Cobranch
+
+Sessions reach cobranch.app through the account's Cobranch connector alone: its tools for everything but Git, and for Git a password from its tool `create_git_credential`, for one repository and an hour at most. Skill `cobranch` says how. A credential helper, configured once per session, reads each repository's credential from a file of its own, so the password never sits on a command line, in a remote URL, in Git's config or in a commit, and `git push` stays the plain command the allow list covers.
+
+```mermaid
+sequenceDiagram
+  participant S as Session
+  participant C as Cobranch connector
+  participant F as ~/.cobranch-git/ORG/REPO
+  participant G as Cobranch Git server
+  S->>C: create_git_credential(org, repo, access)
+  C-->>S: url, username, password, for an hour at most
+  S->>F: Write tool, then chmod 600
+  F-->>S: Git's credential helper reads it
+  S->>G: git clone, fetch or push url, with it
+  G-->>S: accepted, as the person who connected the connector
+  Note over S,G: once it expires, Git is refused: ask again and overwrite the file
+```
+
+The connector acts as the person who connected it, and so does every credential it gives: the owner accepted that a session's branches, pushes and reviews are recorded as theirs, as on GitHub. It replaces the organizations' API keys that sessions read from Secret Manager before.
 
 ## House rules
 
@@ -133,4 +155,6 @@ Bucket `arikkfir-claude` and its grants are `infra`'s ([root gcp, Buckets](../..
 | Work-losing git commands also asked about by `guard.py` | A glob can't tell `git switch -qf` from `git switch -c feature`, and a rule ending in `:*` is a trailing wildcard, not a literal colon; `guard.py` parses the command, clusters and `:branch` refspecs included. The ask rules stay for when the hook fails open | Ask rules alone |
 | `dockerd` started without waiting for it | Session start stays as fast as before; the first `docker` command waits instead | Waiting for the daemon in the hook |
 | The house rules copied into `CLAUDE.md` by a script, in a pull request after each change to them | A session starts with every rule in context; the copy is reviewed like any change to the bundle, and the bundle stays the content of one commit | Linking the page and trusting sessions to read it, which they skipped; fetching the page in `build.sh`, which would ship what no pull request showed and still wait for a push here; a `SessionStart` hook fetching it, which fails open into a session without them; a check comparing the copy with `docs`'s `main`, which would turn every open pull request here red at each change to the rules |
+| Git's password for cobranch.app in a file per repository, read by a credential helper | The connector answers the password into the session, which has to hand it to Git somehow; a file of mode 0600 outside every repository keeps it off command lines, remote URLs, Git's config and commits, and `git push` stays plain | `GIT_ASKPASS` on each command, which the allow list's `git push *` doesn't cover; the password in the remote URL, which Git keeps in `.git/config`; an organization API key in Secret Manager, as before: long-lived, shared by every session and rotated by hand |
+| The Cobranch connector's `get_*`, `list_*` and `read_*` tools allowed without a prompt | They only read, as the GitHub and `gke` read tools the bundle already allows; every other tool, `create_git_credential` included, asks | Allowing the whole connector |
 | Skills shipped in the bundle, one directory each | A procedure every session may be asked to run lives in one place, updated with the bundle; a skill's files are allowlisted like the hooks, so the public bundle stays free of secrets | A skill committed in `octomaton`, which a session would have to attach first; a slash command |
