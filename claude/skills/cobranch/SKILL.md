@@ -46,7 +46,7 @@ Never print the password, and never put it on a command line, in a remote URL, i
 
 ## Branches
 
-- Every change is a branch, pushed to the repository and merged into `main` by Cobranch. Never push to `main`: a `write` credential carries the person's own rights, and those may let a push skip `main`'s merge requirements.
+- Every change is a branch, pushed to the repository and merged into `main` by Cobranch. Never push to `main`: a `write` credential carries the person's own rights, and those may let a push skip `main`'s merge requirements. The bundle's `guard.py` hook denies such a push, however it is spelled.
 - Give every branch a description right after its first push, and keep it true as the branch changes: `set_branch_description`, with the description's `version` from `get_branch` as `ifMatch`. Shape it like a pull request's description: what changes and why, what merging it does, its risks.
 - Link a branch as `https://cobranch.app/<org>/<repo>/branches/<branch>`.
 - `get_branch` answers its checks, reviews and what a merge still needs. To wait for a change, pass its `etag` as `ifNoneMatch` with `waitSeconds`.
