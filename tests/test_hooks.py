@@ -300,7 +300,8 @@ class GuardTest(unittest.TestCase):
         os.makedirs(cls.home)
         cobranch, github = "https://git.cobranch.app/acme/app.git", "https://github.com/acme/app.git"
         for name, branch in (("on-main", "main"), ("on-feature", "feature"), ("cobranch-main", "main"),
-                             ("cobranch-push-default", "main")):
+                             ("cobranch-push-default", "main"), ("cobranch-push-refspecs", "feature"),
+                             ("cobranch-matching", "feature")):
             path = os.path.join(cls.tmp, name)
             os.makedirs(path)
             git(path, "init", "--quiet", f"--initial-branch={branch}")
@@ -314,6 +315,12 @@ class GuardTest(unittest.TestCase):
         git(os.path.join(cls.tmp, "cobranch-push-default"), "remote", "add", "origin", github)
         git(os.path.join(cls.tmp, "cobranch-push-default"), "remote", "add", "cobranch", cobranch)
         git(os.path.join(cls.tmp, "cobranch-push-default"), "config", "remote.pushDefault", "cobranch")
+        for name in ("cobranch-push-refspecs", "cobranch-matching"):
+            git(os.path.join(cls.tmp, name), "remote", "add", "origin", cobranch)
+        git(os.path.join(cls.tmp, "cobranch-push-refspecs"), "config", "--add", "remote.origin.push", "HEAD")
+        git(os.path.join(cls.tmp, "cobranch-push-refspecs"), "config", "--add", "remote.origin.push",
+            "refs/heads/*:refs/heads/*")
+        git(os.path.join(cls.tmp, "cobranch-matching"), "config", "push.default", "matching")
 
     @classmethod
     def tearDownClass(cls):
@@ -450,6 +457,13 @@ class GuardTest(unittest.TestCase):
             ("git push cobranch feature:refs/heads/main", "on-feature"),
             ("git push cobranch refs/heads/feature:refs/heads/main", "on-feature"),
             ("git push cobranch feature main", "on-feature"),
+            ("git push cobranch 'refs/heads/*:refs/heads/*'", "on-feature"),
+            ("git push cobranch 'refs/heads/*'", "on-feature"),
+            ("git push cobranch '+refs/*:refs/*'", "on-feature"),
+            ("git push cobranch :", "on-feature"),
+            ("git push", "cobranch-push-refspecs"),
+            ("git push origin", "cobranch-push-refspecs"),
+            ("git push", "cobranch-matching"),
             ("git push --all cobranch", "on-feature"),
             ("git push cobranch HEAD", "on-main"),
             ("git push cobranch @", "on-main"),
@@ -491,6 +505,10 @@ class GuardTest(unittest.TestCase):
             ("git push --tags cobranch", "on-main"),
             ("git push cobranch v1.0.0", "on-main"),
             ("git push cobranch HEAD:feature", "cobranch-main"),
+            ("git push cobranch 'refs/heads/feature/*:refs/heads/feature/*'", "on-feature"),
+            ("git push cobranch 'refs/tags/*'", "on-feature"),
+            ("git push origin HEAD:feature", "cobranch-push-refspecs"),
+            ("git push origin HEAD", "cobranch-matching"),
             ("git push github main", "on-feature"),
             ("git push github", "on-main"),
             ("git push https://github.com/acme/app.git HEAD:main", "on-feature"),

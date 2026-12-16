@@ -5,9 +5,9 @@ that lose work.
 Denied:
   * force pushes (--force, -f, --force-with-lease, --mirror, "+" refspecs) and remote branch deletions that target
     main or master, named explicitly or implied by pushing a checked-out main/master branch
-  * any push to main of a repository on cobranch.app, named explicitly or implied by pushing a checked-out main or
-    every branch: a session's Git credential there carries its person's rights, which may skip main's merge
-    requirements
+  * any push to main of a repository on cobranch.app, named explicitly or implied by pushing a checked-out main, a
+    glob or matching refspec, every branch, or what the remote's push refspecs or push.default=matching send: a
+    session's Git credential there carries its person's rights, which may skip main's merge requirements
   * recursive deletion of the filesystem root or the home directory
 
 Asked, even when a permission rule allows the command:
@@ -19,6 +19,7 @@ Asked, even when a permission rule allows the command:
 Everything else, including anything this hook cannot parse, continues through the normal permission flow.
 """
 
+import fnmatch
 import json
 import os
 import re
@@ -253,9 +254,16 @@ def check_git_push(rest, directory):
         return "deny", (
             f"{action} {', '.join(hit)} rewrites shared history. Push a branch and open a pull request instead."
         )
-    if COBRANCH_DEFAULT_BRANCH in targets:
+    patterns = set(targets)
+    if any(refspec.lstrip("+") == ":" for refspec in refspecs):  # the matching refspec: every branch both sides have
+        patterns.add("*")
+    bare = not refspecs and not every_branch and not tags
+    reaches_default_branch = covers_default_branch(patterns)
+    if reaches_default_branch or bare:
         repository = positional[0] if positional else repo_option or default_push_remote(directory)
-        if on_cobranch(push_url(directory, repository)):
+        if bare and not reaches_default_branch:
+            reaches_default_branch = covers_default_branch(configured_push(directory, repository))
+        if reaches_default_branch and on_cobranch(push_url(directory, repository)):
             return "deny", (
                 f"Pushing to {COBRANCH_DEFAULT_BRANCH} of a repository on {COBRANCH_DOMAIN} can skip its merge "
                 f"requirements. Push a branch and let Cobranch merge it instead."
@@ -266,6 +274,26 @@ def check_git_push(rest, directory):
     if prune:
         return "ask", "This push deletes every remote branch its refspecs match that has no local counterpart."
     return None
+
+
+def covers_default_branch(patterns):
+    """Whether a push to these branches, or globs of refs, reaches Cobranch's default branch."""
+    ref = f"refs/heads/{COBRANCH_DEFAULT_BRANCH}"
+    return any(fnmatch.fnmatchcase(ref, pattern if pattern.startswith("refs/") else f"refs/heads/{pattern}")
+               for pattern in patterns if pattern)
+
+
+def configured_push(directory, repository):
+    """The branches a push that names no refspec sends: the remote's push refspecs, or all when push.default is
+    matching."""
+    refspecs = git_output(directory, "config", "--get-all", f"remote.{repository}.push")
+    if not refspecs:
+        return {"*"} if git_output(directory, "config", "--get", "push.default") == "matching" else set()
+    patterns = set()
+    for refspec in refspecs.splitlines():
+        source, _, destination = refspec.lstrip("+").partition(":")
+        patterns.add(destination or source or "*")  # ":" alone is the matching refspec
+    return patterns
 
 
 def default_push_remote(directory):
