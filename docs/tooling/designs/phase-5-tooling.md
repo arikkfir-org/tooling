@@ -135,7 +135,7 @@ Bundles are immutable (`Cache-Control: immutable`); `setup.sh` is `no-cache`. Bo
 
 ## Access
 
-Bucket `arikkfir-claude` and its grants are `infra`'s ([root gcp, Buckets](../../infra/terraform/gcp.md#buckets)):
+Bucket `arikkfir-claude` and its grants are `kfirs/infra`'s ([root gcp, Buckets](https://cobranch.app/kfirs/infra/blob/main/docs/terraform/gcp.md#user-content-buckets)):
 
 | Principal | Role | On |
 | --- | --- | --- |
