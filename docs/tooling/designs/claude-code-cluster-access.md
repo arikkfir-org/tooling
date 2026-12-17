@@ -1,6 +1,6 @@
 # Claude Code cluster and docs access
 
-Claude Code on the web sessions read the hub cluster, its objects, events and pod logs, through GKE's remote MCP server, and the docs site's pages from the docs bucket, as service account `claude-code@`. Sessions never get a kubeconfig, nothing they run changes the cluster or the docs, and they read every repository's docs without cloning it. This repository's bundle declares the MCP server and the permissions of its tools ([Claude Code tooling](phase-5-tooling.md)); `infra` holds the identity and its roles ([root gcp](../../infra/terraform/gcp.md)). Built with ENG-69 (the cluster) and ENG-127 (the docs).
+Claude Code on the web sessions read the hub cluster, its objects, events and pod logs, through GKE's remote MCP server, and the docs site's pages from the docs bucket, as service account `claude-code@`. Sessions never get a kubeconfig, nothing they run changes the cluster or the docs, and they read every repository's docs without cloning it. This repository's bundle declares the MCP server and the permissions of its tools ([Claude Code tooling](phase-5-tooling.md)); `kfirs/infra` holds the identity and its roles ([root gcp](https://cobranch.app/kfirs/infra/blob/main/docs/terraform/gcp.md)). Built with ENG-69 (the cluster) and ENG-127 (the docs).
 
 ## Why
 
@@ -24,8 +24,8 @@ flowchart LR
 
 | Piece | Value |
 | --- | --- |
-| Identity | `claude-code@arikkfir.iam.gserviceaccount.com`, made by hand and adopted by `infra`'s `terraform/gcp`; the Claude Code environment holds its key, made by hand, and its proxy adds it to requests for `*.googleapis.com` ([bootstrap](../../infra/runbooks/bootstrap.md), step 12) |
-| Roles (`infra`'s `terraform/gcp`) | `roles/viewer`: reads the project, the cluster's objects and pod logs included, but no Kubernetes Secret or Secret Manager payload, and changes nothing. `roles/mcp.toolUser`: calls Google's MCP servers' tools. `roles/storage.objectViewer` on bucket `arikkfir-docs`: lists and reads the docs site's layers ([IAM](../../infra/terraform/gcp.md#iam)) |
+| Identity | `claude-code@arikkfir.iam.gserviceaccount.com`, made by hand and adopted by `kfirs/infra`'s `terraform/gcp`; the Claude Code environment holds its key, made by hand, and its proxy adds it to requests for `*.googleapis.com` ([bootstrap](https://cobranch.app/kfirs/infra/blob/main/docs/runbooks/bootstrap.md), step 12) |
+| Roles (`kfirs/infra`'s `terraform/gcp`) | `roles/viewer`: reads the project, the cluster's objects and pod logs included, but no Kubernetes Secret or Secret Manager payload, and changes nothing. `roles/mcp.toolUser`: calls Google's MCP servers' tools. `roles/storage.objectViewer` on bucket `arikkfir-docs`: lists and reads the docs site's layers ([IAM](https://cobranch.app/kfirs/infra/blob/main/docs/terraform/gcp.md#iam)) |
 | MCP server | `gke`, `https://container.googleapis.com/mcp`, in `claude/mcp.json`, at user scope in every session |
 | Without a prompt | its read tools, allowed in `claude/settings.json`: `get_*`, `list_*`, `describe_*` and `check_*` |
 | Denied | its write tools, denied there: `apply_*`, `patch_*`, `delete_*`, `create_*`, `update_*` and `cancel_*`, which IAM refuses as well. `tests/test_settings.py` checks each of the server's tools against both lists |
@@ -35,7 +35,7 @@ flowchart LR
 A page at `https://docs.dev.kfirs.com/X` is the object `.layers/<repository>/X` of the first layer that has it, in the site's overlay order: `docs` first, then the others alphabetically ([docs site composition](../../hub/designs/docs-site-composition.md)). Each repository publishes under its own name, so a path under `infra/` is infra's layer, and the rest, `CONTRIBUTING.md` and `hub/` included, is `docs`'s.
 
 ```bash
-curl -fsS https://storage.googleapis.com/arikkfir-docs/.layers/infra/infra/designs/node-pools.md
+curl -fsS https://storage.googleapis.com/arikkfir-docs/.layers/delivery/delivery/designs/node-pools.md
 curl -fsS https://storage.googleapis.com/arikkfir-docs/.layers/docs/CONTRIBUTING.md
 gcloud storage ls 'gs://arikkfir-docs/.layers/*/X'   # the layers that have path X
 ```
