@@ -25,7 +25,7 @@ flowchart LR
 | Piece | Value |
 | --- | --- |
 | Identity | `claude-code@arikkfir.iam.gserviceaccount.com`, made by hand and adopted by `kfirs/infra`'s `terraform/gcp`; the Claude Code environment holds its key, made by hand, and its proxy adds it to requests for `*.googleapis.com` ([bootstrap](https://cobranch.app/kfirs/infra/blob/main/docs/runbooks/bootstrap.md), step 12) |
-| Roles (`kfirs/infra`'s `terraform/gcp`) | `roles/viewer`: reads the project, the cluster's objects and pod logs included, but no Kubernetes Secret or Secret Manager payload, and changes nothing. `roles/mcp.toolUser`: calls Google's MCP servers' tools. `roles/storage.objectViewer` on bucket `arikkfir-docs`: lists and reads the docs site's layers ([IAM](https://cobranch.app/kfirs/infra/blob/main/docs/terraform/gcp.md#iam)) |
+| Roles (`kfirs/infra`'s `terraform/gcp`) | `roles/viewer`: reads the project, the cluster's objects and pod logs included, but no Kubernetes Secret or Secret Manager payload, and changes nothing. `roles/mcp.toolUser`: calls Google's MCP servers' tools. `roles/storage.objectViewer` on bucket `arikkfir-docs`: lists and reads the docs site's layers ([IAM](https://cobranch.app/kfirs/infra/blob/main/docs/terraform/gcp.md#user-content-iam)) |
 | MCP server | `gke`, `https://container.googleapis.com/mcp`, in `claude/mcp.json`, at user scope in every session |
 | Without a prompt | its read tools, allowed in `claude/settings.json`: `get_*`, `list_*`, `describe_*` and `check_*` |
 | Denied | its write tools, denied there: `apply_*`, `patch_*`, `delete_*`, `create_*`, `update_*` and `cancel_*`, which IAM refuses as well. `tests/test_settings.py` checks each of the server's tools against both lists |
@@ -47,7 +47,7 @@ Reads go through Cloud Storage's XML API, `https://storage.googleapis.com/<bucke
 | Decision | Why | Rejected |
 | --- | --- | --- |
 | Read the docs from the bucket as `claude-code@` | The proxy already adds its credential, so a session needs no secret and no network change, and the hub's sign-in stays as it is | A Keycloak service account whose tokens oauth2-proxy accepts: every protected host would start accepting bearer tokens, the environment would hold a new secret, and WebFetch still couldn't send one |
-| An explicit `roles/storage.objectViewer` on the bucket, though `claude-code@` already reads it | It reads it otherwise only through Cloud Storage's convenience binding for project Viewers (below), which Cloud Storage adds on its own, not `infra`'s Terraform, and which a lockdown of the buckets would remove. The grant says what is meant, and keeps the docs readable if that binding goes | Relying on the convenience binding |
+| An explicit `roles/storage.objectViewer` on the bucket, though `claude-code@` already reads it | It reads it otherwise only through Cloud Storage's convenience binding for project Viewers (below), which Cloud Storage adds on its own, not `kfirs/infra`'s Terraform, and which a lockdown of the buckets would remove. The grant says what is meant, and keeps the docs readable if that binding goes | Relying on the convenience binding |
 | On the whole bucket | Listing can't be limited to a prefix, and the bucket holds only the layers | A role conditioned on `.layers/`: it can't cover listing |
 | Project Viewer, not narrower roles | The owner's choice: a session diagnosing the hub reads whatever a person looking around the project would | Roles per resource type |
 
