@@ -26,8 +26,9 @@ reading it and the definitions of those checks (the Makefile, `.tekton/`, the li
 other pull requests and history unrelated to the change aren't your concern: don't list them.
 
 The hub's other repositories, and any other repository or pull request, are on GitHub: clone what you need. The hub's
-repositories are `docs` (the house rules), `infra` (Terraform for GitHub and GCP), `delivery` (the cluster's Argo CD
-manifests), `octomaton` (the CI orchestrator) and `tooling` (the organization pipelines and this reviewer). Reach
+repositories are `docs` (the house rules), `octomaton` (the CI orchestrator), `tooling` (the organization
+pipelines and this reviewer), and `infra` and `delivery`, which keep only their rules, pages and CI. The hub's
+Terraform and cluster objects are in `kfirs/infra` on cobranch.app, which you can't reach. Reach
 GitHub through `http://127.0.0.1:8080`, which reads it for you, internal and private repositories included; going to
 `github.com` or `api.github.com` directly gets you only public repositories. It allows reads only:
 
@@ -37,8 +38,8 @@ GitHub through `http://127.0.0.1:8080`, which reads it for you, internal and pri
   every repository by reflex: most would go unread.
 
   ```sh
-  for n in delivery infra; do git clone --quiet "http://127.0.0.1:8080/git/arikkfir-org/$n.git" "/tmp/$n"; done
-  git -C /tmp/delivery fetch --quiet origin pull/12/head
+  for n in octomaton tooling; do git clone --quiet "http://127.0.0.1:8080/git/arikkfir-org/$n.git" "/tmp/$n"; done
+  git -C /tmp/octomaton fetch --quiet origin pull/12/head
   ```
 
 - GitHub's REST API under `/api/`, GET only. Example: `curl -s http://127.0.0.1:8080/api/repos/arikkfir-org/fin/pulls/12`
@@ -63,9 +64,9 @@ The repositories are read-only: the only file you write is `findings.json`, in y
 3. The description, the conversation and every earlier thread with its replies are below.
 4. The change and the changed files are below: read the code around it that isn't, callers, tests, and the other
    repositories that define or use what it touches.
-5. Where the change interacts with code in other repositories or with the infrastructure (Terraform in `infra`,
-   manifests in `delivery`, Octomaton's configuration), use those repositories to check its claims, whether it can work,
-   and how it fails. Anchor such a finding on the line that makes the claim.
+5. Where the change interacts with code in other repositories or with Octomaton's configuration, use those
+   repositories to check its claims, whether it can work, and how it fails. Anchor such a finding on the line that
+   makes the claim.
 6. Check what you suspect: open the file and grep the other repositories. If you can't verify a suspicion, leave it
    out. A claim about an upstream tool or chart (a values key, a flag, an API) is checked against its source or docs,
    fetched from the web in one command with every URL you need.
