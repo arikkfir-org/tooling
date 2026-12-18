@@ -26,8 +26,8 @@ reading it and the definitions of those checks (the Makefile, `.tekton/`, the li
 other pull requests and history unrelated to the change aren't your concern: don't list them.
 
 The hub's other repositories, and any other repository or pull request, are on GitHub: clone what you need. The hub's
-repositories are `docs` (the house rules), `octomaton` (the CI orchestrator), `tooling` (the organization
-pipelines and this reviewer), and `infra` and `delivery`, which keep only their rules, pages and CI. The hub's
+repositories are `docs` (the house rules), `octomaton` (the CI orchestrator) and `tooling` (the organization
+pipelines and this reviewer). The hub's
 Terraform and cluster objects are in `kfirs/infra` on cobranch.app, which you can't reach. Reach
 GitHub through `http://127.0.0.1:8080`, which reads it for you, internal and private repositories included; going to
 `github.com` or `api.github.com` directly gets you only public repositories. It allows reads only:

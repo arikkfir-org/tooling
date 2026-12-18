@@ -46,8 +46,6 @@ class AddRepoTest(unittest.TestCase):
                 ("arikkfir-org", "docs"),
                 ("Arikkfir-Org", "Docs"),
                 ("arikkfir-org", ".github"),
-                ("arikkfir-org", "delivery"),
-                ("arikkfir-org", "infra"),
                 ("arikkfir-org", "octomaton"),
                 ("arikkfir-org", "tooling"),
             ]:
@@ -59,6 +57,8 @@ class AddRepoTest(unittest.TestCase):
             ("mcp__claude-code-remote__add_repo", "arikkfir-org", "fin"),
             ("mcp__Claude_Code_Remote__register_repo_root", "arikkfir-org", "FIN"),
             ("mcp__claude-code-remote__add_repo", "arikkfir-org", "a-new-repository"),
+            ("mcp__claude-code-remote__add_repo", "arikkfir-org", "delivery"),
+            ("mcp__claude-code-remote__add_repo", "arikkfir-org", "infra"),
             ("mcp__claude-code-remote__add_repo", "arikkfir-org", None),
             ("mcp__claude-code-remote__add_repo", "weesp-ai", "docs"),
             ("mcp__claude-code-remote__add_repo", "arikkfir", "docs"),
