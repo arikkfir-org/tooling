@@ -10,9 +10,9 @@ import json
 import sys
 
 ORGANIZATION = "arikkfir-org"
-# The organization's public repositories, as arikkfir-org/infra declares them with their visibility
-# (terraform/github/repositories.tf). The internal fin, and any repository added later, still ask.
-REPOSITORIES = {".github", "delivery", "docs", "infra", "octomaton", "tooling"}
+# The organization's public repositories, as root github of kfirs/infra on cobranch.app declares them with their
+# visibility (terraform/github/repositories.tf). The internal fin, and any repository added later, still ask.
+REPOSITORIES = {".github", "docs", "octomaton", "tooling"}
 # The remote-session server's tools, under the names it has in each kind of session. A tool of the same name from any
 # other server isn't trusted.
 TOOLS = {
