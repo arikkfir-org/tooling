@@ -4,7 +4,7 @@
 
 ## Context
 
-The hub is one person's. Every pull request needs one approval from someone other than its last pusher, and the only human can't approve their own pull requests, so every merge used the admin bypass. Changes also cross repositories: a name that `infra` creates and documents must match where `delivery` and Octomaton use it. A reviewer that reads every repository of the organization, keeps its findings across rounds and approves when nothing is left gives each pull request a real review and a real approval: `arikkfir-reviewer` has `push` on every repository, so its approval is the one the `Default branch` ruleset requires.
+The hub is one person's. Every pull request needs one approval from someone other than its last pusher, and the only human can't approve their own pull requests, so every merge used the admin bypass. Changes also cross repositories: a name that one repository creates and documents must match where the others use it. A reviewer that reads every repository of the organization, keeps its findings across rounds and approves when nothing is left gives each pull request a real review and a real approval: `arikkfir-reviewer` has `push` on every repository, so its approval is the one the `Default branch` ruleset requires.
 
 ## For pull request authors
 
